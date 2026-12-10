@@ -1,0 +1,20 @@
+{
+  "name": "life-days",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "LIFE. — Дни, которые что-то значили",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "demo": "node scripts/demo.mjs",
+    "audit:visual": "node scripts/audit-visual.mjs",
+    "check:production": "node scripts/check-production.mjs",
+    "check:deployment": "node scripts/check-deployment.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs --dist",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "npm run build && playwright test"
+  },
+  "devDependencies": { "@playwright/test": "1.65.2" }
+}

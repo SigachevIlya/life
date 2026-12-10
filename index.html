@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#141414">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="LIFE. — минималистичная карта значимых дней жизни.">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="LIFE.">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>LIFE. — Дни, которые что-то значили</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <main class="life">
+      <header class="brand">
+          <h1>LIFE.</h1>
+          <p>Дни, которые что-то значили</p>
+      </header>
+      <div class="ribbon">
+        <div class="timeline" id="timeline" role="region" aria-label="Лента дней" aria-describedby="selected-date">
+          <div class="timeline-track" id="timeline-track"></div>
+        </div>
+        <p class="selected-date" id="selected-date" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <p class="notice" id="notice" role="status" hidden></p>
+      <noscript><p class="notice">Для работы LIFE. включите JavaScript в браузере.</p></noscript>
+    </main>
+  </body>
+</html>
