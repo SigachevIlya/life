@@ -24,6 +24,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   padding: calc(56px + env(safe-area-inset-top, 0px)) max(40px, env(safe-area-inset-right, 0px)) calc(24px + var(--safe-area-bottom)) max(40px, env(safe-area-inset-left, 0px));
 }
 .brand, .ribbon, .selected-date { flex-shrink: 0; }
+.brand { height: 85px; }
 .brand h1 { margin: 0; font-size: 52px; line-height: 1; letter-spacing: -3px; font-weight: 750; }
 .brand p { margin: 12px 0 0; color: var(--secondary); font-size: 14px; line-height: 1.5; }
 .ribbon { margin-top: 88px; }

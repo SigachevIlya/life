@@ -68,3 +68,19 @@ test('bottom safe-area offset moves only the date and reserves room on short scr
   await page.locator('#selected-date').scrollIntoViewIfNeeded();
   await expect(page.locator('#selected-date')).toBeInViewport();
 });
+
+test('a wrapped subtitle stays visible without moving the ribbon', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('./');
+  await expect(page.locator('#timeline')).toHaveAttribute('data-ready', 'true');
+  const before = await page.locator('#timeline').boundingBox();
+  // Exercise wrapping even when the host platform's fallback font fits on one line.
+  await page.locator('.brand p').evaluate((element) => { element.style.width = '180px'; });
+  const subtitle = await page.locator('.brand p').boundingBox();
+  const after = await page.locator('#timeline').boundingBox();
+  expect(subtitle.height).toBe(42);
+  expect(subtitle.y + subtitle.height).toBeLessThan(after.y);
+  expect(after).toEqual(before);
+  await expect(page.locator('.brand p')).toHaveCSS('font-size', '14px');
+  expect(await page.locator('#selected-date').evaluate((element) => innerHeight - element.getBoundingClientRect().bottom)).toBeCloseTo(24, 0);
+});
