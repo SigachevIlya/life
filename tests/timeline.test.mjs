@@ -1,6 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { timelineWindow, TIMELINE_ROWS, COLUMN_STRIDE } from '../src/timeline.js';
+import { createTapSequence, timelineWindow, TIMELINE_ROWS, COLUMN_STRIDE } from '../src/timeline.js';
+
+test('double taps match calendar keys within the inclusive 350 ms limit', () => {
+  for (const delay of [0, 100, 349, 350]) {
+    const taps = createTapSequence();
+    assert.equal(taps.tap('2026-12-10', 1000), false);
+    assert.equal(taps.tap('2026-12-10', 1000 + delay), true);
+  }
+  const taps = createTapSequence();
+  assert.equal(taps.tap('2026-12-10', 0), false);
+  assert.equal(taps.tap('2026-12-10', 351), false);
+  assert.equal(taps.tap('2026-12-11', 352), false);
+  assert.equal(taps.tap('2026-12-10', 353), false);
+});
+
+test('a successful pair consumes both taps, so a triple tap toggles once', () => {
+  const taps = createTapSequence();
+  assert.deepEqual([0, 100, 200].map((time) => taps.tap('2026-12-10', time)), [false, true, false]);
+});
+
+test('cancellation and a backwards clock cannot complete an earlier tap', () => {
+  const taps = createTapSequence();
+  taps.tap('2026-12-10', 1000);
+  taps.reset();
+  assert.equal(taps.tap('2026-12-10', 1100), false);
+  assert.equal(taps.tap('2026-12-10', 100), false);
+});
 
 test('timeline uses five rows and a 49 px column stride', () => {
   assert.equal(TIMELINE_ROWS, 5);

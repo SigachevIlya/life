@@ -75,16 +75,16 @@ for (const count of [1, 5, 6, 30, 200, 365, 700, 3653, 10000, 10001]) {
   });
 }
 
-test('a tap toggles immediately, selects a date, persists and reload selects today', async ({ page }) => {
+test('today toggles on a single click, past days on a pair, and marks persist', async ({ page }) => {
   await openHistory(page, 30);
   await expect(page.locator('#selected-date')).toHaveText('8 января 2027');
-  await day(page, '2026-12-10').click();
-  await expect(day(page, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#selected-date')).toHaveText('10 декабря 2026');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('life.days')))).toEqual({ version: 1, days: ['2026-12-10'] });
-  await day(page, '2026-12-10').click();
-  await expect(day(page, '2026-12-10')).toHaveAttribute('aria-pressed', 'false');
-  await day(page, '2026-12-12').click();
+  await day(page, '2027-01-08').click();
+  await expect(day(page, '2027-01-08')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('life.days')))).toEqual({ version: 1, days: ['2027-01-08'] });
+  await day(page, '2027-01-08').click();
+  await expect(day(page, '2027-01-08')).toHaveAttribute('aria-pressed', 'false');
+  await day(page, '2026-12-12').dblclick();
+  await expect(page.locator('#selected-date')).toHaveText('12 декабря 2026');
   await page.reload();
   await expect(day(page, '2026-12-12')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selected-date')).toHaveText('8 января 2027');
@@ -97,10 +97,13 @@ test('keyboard reaches the complete virtual history and Enter/Space toggle dates
   await page.keyboard.press('Home');
   await expect(indexedDay(page, 0)).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(indexedDay(page, 0)).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Enter');
   await expect(indexedDay(page, 0)).toHaveAttribute('aria-pressed', 'true');
   await expect(indexedDay(page, 0)).toHaveAccessibleName('10 декабря 2026');
   await page.keyboard.press('ArrowDown');
   await expect(indexedDay(page, 1)).toBeFocused();
+  await page.keyboard.press('Space');
   await page.keyboard.press('Space');
   await expect(indexedDay(page, 1)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowRight');
@@ -133,7 +136,7 @@ test('virtualization exposes every range and retains anchor position during load
   expect(after.x - before.x).toBeCloseTo(60, 0);
   expect((await position(page)).left).toBeCloseTo(29940, 0);
   const visible = Math.ceil(29940 / 49) * 5;
-  await indexedDay(page, visible).click();
+  await indexedDay(page, visible).dblclick();
   expect((await position(page)).left).toBeCloseTo(29940, 0);
   await expect(indexedDay(page, visible)).toHaveAttribute('aria-pressed', 'true');
 });
@@ -171,7 +174,7 @@ test('mouse dragging scrolls without marking and the next intentional tap works'
   await expect.poll(async () => (await position(page)).left).toBeLessThan(initial - 100);
   expect(await page.evaluate(() => localStorage.getItem('life.days'))).toBeNull();
   const index = Math.ceil((await position(page)).left / 49) * 5;
-  await indexedDay(page, index).click();
+  await indexedDay(page, index).dblclick();
   await expect(indexedDay(page, index)).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -350,9 +353,9 @@ test('marks synchronize between tabs without changing the historical scroll posi
   await second.clock.install({ time: endDate(365) });
   await second.goto('http://127.0.0.1:4175/LifeApp/');
   await scrollTo(second, 0);
-  await day(page, '2026-12-10').click();
+  await day(page, '2026-12-10').dblclick();
   await expect(day(second, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
-  await day(second, '2026-12-11').click();
+  await day(second, '2026-12-11').dblclick();
   await expect(day(page, '2026-12-11')).toHaveAttribute('aria-pressed', 'true');
   expect((await position(page)).left).toBe(0);
   await second.close();
@@ -379,11 +382,11 @@ test('manifest, icons and full offline app work in a repository subdirectory', a
   expect(pwa.files).toContain('/LifeApp/src/timeline.js');
   expect(pwa.files.every((path) => path.startsWith('/LifeApp/'))).toBe(true);
   for (const icon of pwa.icons) { expect(icon.status).toBe(200); expect(icon.type).toBe('image/png'); expect(icon.bytes).toBeGreaterThan(100); }
-  await day(page, '2026-12-10').click();
+  await day(page, '2026-12-10').dblclick();
   await context.setOffline(true);
   await page.reload();
   await expect(day(page, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
-  await day(page, '2027-01-01').click();
+  await day(page, '2027-01-01').dblclick();
   await page.goto('./index.html?standalone=1');
   await expect(day(page, '2027-01-01')).toHaveAttribute('aria-pressed', 'true');
 });

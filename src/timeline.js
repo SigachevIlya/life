@@ -6,6 +6,18 @@ export const CELL_GAP = 7;
 export const COLUMN_STRIDE = CELL_SIZE + CELL_GAP;
 const EDGE = 4;
 
+export function createTapSequence() {
+  let previous;
+  return {
+    reset() { previous = undefined; },
+    tap(key, time) {
+      const paired = previous?.key === key && time >= previous.time && time - previous.time <= 350;
+      previous = paired ? undefined : { key, time };
+      return paired;
+    },
+  };
+}
+
 export function timelineWindow(count, scrollLeft, viewportWidth) {
   const totalColumns = Math.ceil(count / TIMELINE_ROWS);
   const visibleColumns = Math.ceil(viewportWidth / COLUMN_STRIDE) + 1;
@@ -14,7 +26,7 @@ export function timelineWindow(count, scrollLeft, viewportWidth) {
   return { start: firstColumn * TIMELINE_ROWS, end: Math.min(count, (firstColumn + windowColumns) * TIMELINE_ROWS) };
 }
 
-export function createTimeline({ viewport, track, today: initialToday, hasMark, onActivate }) {
+export function createTimeline({ viewport, track, today: initialToday, hasMark, onSelect, onActivate }) {
   let today = initialToday;
   let count = elapsedDays(today);
   let focusIndex = count - 1;
@@ -23,6 +35,9 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
   let gesture = null;
   let suppressClick = false;
   let suppressionTimer;
+  let touchScrollUntil = 0;
+  let lastScrollLeft = viewport.scrollLeft;
+  const taps = createTapSequence();
   const buttons = new Map();
 
   function updateButton(button) {
@@ -76,27 +91,41 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); });
   }
   viewport.addEventListener('scroll', () => {
+    if (viewport.scrollLeft !== lastScrollLeft) {
+      taps.reset();
+      const now = performance.now();
+      if (gesture?.type === 'touch' || touchScrollUntil > now) touchScrollUntil = now + 150;
+      lastScrollLeft = viewport.scrollLeft;
+    }
     if (gesture && Math.abs(viewport.scrollLeft - gesture.scrollLeft) > 3) gesture.moved = true;
     pinnedToEnd = atEnd();
     scheduleRender();
   }, { passive: true });
 
   function blockPointerClick() {
+    taps.reset();
     suppressClick = true;
     clearTimeout(suppressionTimer);
     suppressionTimer = setTimeout(() => { suppressClick = false; }, 400);
   }
   viewport.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary) { blockPointerClick(); if (gesture) gesture.moved = true; return; }
+    if (event.button !== 0) return;
     clearTimeout(suppressionTimer);
     suppressClick = false;
-    gesture = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, scrollLeft: viewport.scrollLeft, moved: false };
+    const stoppingInertia = event.pointerType === 'touch' && performance.now() < touchScrollUntil;
+    if (stoppingInertia) taps.reset();
+    gesture = { id: event.pointerId, type: event.pointerType, x: event.clientX, y: event.clientY, scrollLeft: viewport.scrollLeft, moved: stoppingInertia };
   });
   viewport.addEventListener('pointermove', (event) => {
     if (!gesture || event.pointerId !== gesture.id) return;
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
-    if (Math.hypot(dx, dy) > 7) gesture.moved = true;
+    if (Math.hypot(dx, dy) > 7) {
+      gesture.moved = true;
+      taps.reset();
+      if (gesture.type === 'touch') touchScrollUntil = performance.now() + 150;
+    }
     if (gesture.type === 'mouse' && gesture.moved) {
       if (!viewport.hasPointerCapture(event.pointerId)) viewport.setPointerCapture(event.pointerId);
       event.preventDefault();
@@ -106,8 +135,12 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
     }
   });
   function endGesture(event) {
+    if (event.type === 'pointercancel') taps.reset();
     if (!gesture || gesture.id !== event.pointerId) return;
-    if (gesture.moved || event.type === 'pointercancel') blockPointerClick();
+    if (gesture.moved || event.type === 'pointercancel' || event.type === 'lostpointercapture') {
+      if (gesture.type === 'touch') touchScrollUntil = performance.now() + 150;
+      blockPointerClick();
+    }
     gesture = null;
     delete viewport.dataset.dragging;
   }
@@ -115,12 +148,18 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
   window.addEventListener('pointercancel', endGesture);
   viewport.addEventListener('lostpointercapture', endGesture);
   viewport.addEventListener('click', (event) => {
-    if (suppressClick && event.detail !== 0) { event.preventDefault(); return; }
+    if (suppressClick && event.detail !== 0) { taps.reset(); event.preventDefault(); return; }
     const button = event.target.closest('.day');
-    if (button && track.contains(button)) onActivate(button.dataset.date);
+    if (!button || !track.contains(button)) { taps.reset(); return; }
+    const key = button.dataset.date;
+    // Refresh the local date before deciding whether this is today or history.
+    onSelect(key);
+    if (key === today) { taps.reset(); onActivate(key); }
+    else if (taps.tap(key, performance.now())) onActivate(key);
   });
 
   viewport.addEventListener('wheel', (event) => {
+    if (event.deltaX || event.deltaY) taps.reset();
     if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
     const factor = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientWidth : 1;
     const before = viewport.scrollLeft;
@@ -162,6 +201,7 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
     updateMarks() { buttons.forEach(updateButton); },
     setToday(nextToday) {
       if (today === nextToday) return;
+      taps.reset();
       const followEnd = atEnd();
       const position = viewport.scrollLeft;
       today = nextToday;

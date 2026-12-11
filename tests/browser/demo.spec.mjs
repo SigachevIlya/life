@@ -57,7 +57,7 @@ test('demo never reads or writes real localStorage, and reload restores its orig
   await openDemo(page);
   await indexedDay(page, 699).click();
   await expect(indexedDay(page, 699)).toHaveAttribute('aria-pressed', 'false');
-  await indexedDay(page, 696).click();
+  await indexedDay(page, 696).dblclick();
   await expect(indexedDay(page, 696)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#selected-date')).toHaveText(formatDateLabel(dateAtDayIndex(696)));
   expect(await page.evaluate(() => window.auditStorageAccesses)).toBe(0);
@@ -79,7 +79,7 @@ test('opening and using demo preserves the real application origin and recovery 
   }, original);
   await openDemo(page);
   await indexedDay(page, 699).click();
-  await indexedDay(page, 696).click();
+  await indexedDay(page, 696).dblclick();
   await page.goto('http://127.0.0.1:4176/');
   expect(await page.evaluate(() => localStorage.getItem('life.days'))).toBe(original);
   expect(await page.evaluate(() => localStorage.getItem('life.days.recovery'))).toBe('original recovery');
@@ -142,7 +142,7 @@ test('loading earlier days, marking, and keyboard navigation preserve the intend
   await settle(page);
   const after = await indexedDay(page, 310).boundingBox();
   expect(after.x - before.x).toBeCloseTo(60, 0);
-  await indexedDay(page, 305).click();
+  await indexedDay(page, 305).dblclick();
   expect(await page.locator('#timeline').evaluate((element) => element.scrollLeft)).toBe(2940);
   await expect(indexedDay(page, 305)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Home');

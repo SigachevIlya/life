@@ -1,5 +1,5 @@
 // The build replaces this revision with a hash of the complete application.
-const REVISION = '0.2.2-dev';
+const REVISION = '0.2.3-dev';
 const CACHE_PREFIX = `life:${new URL(self.registration.scope).pathname}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${REVISION}`;
 const APP_FILES = [

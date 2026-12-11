@@ -17,8 +17,9 @@ test.beforeEach(async ({ context }) => {
 });
 test.afterEach(async ({ context }) => { expect(errorsByContext.get(context)).toEqual([]); });
 
-async function mutableServer(legacy = false) {
-  const old = new Map(await Promise.all(assets.map(async (name) => [name, await readFile(new URL(`../fixtures/v0.2.0/${name}`, import.meta.url))])));
+async function mutableServer(legacy = false, fixture = 'v0.2.0') {
+  const oldAssets = fixture === 'v0.2.0' ? assets : [...assets, 'src/pwa.js'];
+  const old = new Map(await Promise.all(oldAssets.map(async (name) => [name, await readFile(new URL(`../fixtures/${fixture}/${name}`, import.meta.url))])));
   const current = new Map(await Promise.all([...assets, 'src/pwa.js'].map(async (name) => [name, await readFile(new URL(`../../dist/${name}`, import.meta.url))])));
   const state = { legacy, revision: 'release-a', failAsset: false, requests: [], failed: 0 };
   const server = http.createServer((request, response) => {
@@ -152,6 +153,34 @@ test('foreground and online events update a current installation without a user 
     await expect(page.locator('meta[name="test-release"]')).toHaveAttribute('content', 'release-b');
     await assertPreserved(page, snapshot);
     await stableReloadCount(page, () => navigations);
+  } finally { await server.close(); }
+});
+
+test('published 0.2.2 automatically upgrades on foreground and gains protected past-day taps without losing marks', async ({ page, context }) => {
+  const server = await mutableServer(true, 'v0.2.2');
+  try {
+    let navigations = 0;
+    page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations++; });
+    await prepare(page, server.url);
+    const snapshot = await seedExistingMarks(page);
+    server.state.legacy = false;
+    server.state.revision = 'protected-taps';
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    await expect(page.locator('meta[name="test-release"]')).toHaveAttribute('content', 'protected-taps');
+    await assertPreserved(page, snapshot);
+    await stableReloadCount(page, () => navigations);
+    await context.setOffline(true);
+    await page.reload();
+    await assertPreserved(page, snapshot);
+    const past = page.locator('[data-date="2026-12-10"]');
+    await past.click();
+    await expect(past).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('life.days'))).toBe(snapshot);
+    await past.click();
+    await expect(past).toHaveAttribute('aria-pressed', 'false');
+    await page.reload();
+    await expect(past).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('life.days')).days)).toEqual(['2025-01-01', '2026-12-11']);
   } finally { await server.close(); }
 });
 

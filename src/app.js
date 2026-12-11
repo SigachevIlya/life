@@ -29,11 +29,14 @@ const timeline = createTimeline({
   track: document.querySelector('#timeline-track'),
   today,
   hasMark: (key) => store.has(key),
-  onActivate(key) {
+  onSelect(key) {
     refreshDate();
     if (!canMarkDay(key, today)) return;
     selectedDate = key;
     updateDateLabel();
+  },
+  onActivate(key) {
+    if (!canMarkDay(key, today)) return;
     store.toggle(key, today);
     timeline.updateMarks();
     showNotice();

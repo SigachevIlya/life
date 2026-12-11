@@ -37,7 +37,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   overflow-anchor: none;
-  touch-action: pan-x pan-y;
+  touch-action: pan-x pan-y pinch-zoom;
   visibility: hidden;
 }
 .timeline[data-ready="true"] { visibility: visible; }
@@ -54,6 +54,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
   transition: background-color 150ms ease;
 }
 .day[aria-pressed="true"] { background: var(--marked); }
