@@ -58,7 +58,18 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   transition: background-color 150ms ease;
 }
 .day[aria-pressed="true"] { background: var(--marked); }
-.day[aria-current="date"] { outline: 1px solid #999999; outline-offset: -1px; }
+.day::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #e8e8e8;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: none;
+}
+.day[data-highlighted="active"]::after { opacity: 1; }
+.day[data-highlighted="fading"]::after { opacity: 0; transition: opacity 200ms ease; }
 .day:focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }
 .timeline[data-dragging="true"], .timeline[data-dragging="true"] .day { cursor: grabbing; }
 .selected-date { margin: auto 0 0; padding-top: 24px; color: var(--secondary); font-size: 14px; line-height: 1.5; text-align: center; }
@@ -71,4 +82,4 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
   .life { padding-top: calc(24px + env(safe-area-inset-top, 0px)); }
   .ribbon { margin-top: 40px; }
 }
-@media (prefers-reduced-motion: reduce) { .day { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .day, .day[data-highlighted]::after { transition: none; } }

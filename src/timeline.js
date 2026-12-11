@@ -37,8 +37,34 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
   let suppressionTimer;
   let touchScrollUntil = 0;
   let lastScrollLeft = viewport.scrollLeft;
+  let highlightedDate = null;
+  let highlightDeadline = 0;
+  let highlightTimer;
   const taps = createTapSequence();
   const buttons = new Map();
+
+  function updateHighlight(button) {
+    const remaining = highlightDeadline - performance.now();
+    if (button.dataset.date === highlightedDate && remaining > -200) {
+      button.dataset.highlighted = remaining > 0 ? 'active' : 'fading';
+    } else button.removeAttribute('data-highlighted');
+  }
+
+  function advanceHighlight() {
+    const remaining = highlightDeadline - performance.now();
+    if (remaining <= -200) highlightedDate = null;
+    buttons.forEach(updateHighlight);
+    if (highlightedDate !== null) {
+      highlightTimer = setTimeout(advanceHighlight, remaining > 0 ? remaining : remaining + 200);
+    }
+  }
+
+  function highlightDate(key) {
+    clearTimeout(highlightTimer);
+    highlightedDate = key;
+    highlightDeadline = performance.now() + 3000;
+    advanceHighlight();
+  }
 
   function updateButton(button) {
     const key = button.dataset.date;
@@ -46,6 +72,7 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
     button.tabIndex = Number(button.dataset.index) === focusIndex ? 0 : -1;
     if (key === today) button.setAttribute('aria-current', 'date');
     else button.removeAttribute('aria-current');
+    updateHighlight(button);
   }
 
   function render() {
@@ -154,6 +181,7 @@ export function createTimeline({ viewport, track, today: initialToday, hasMark, 
     const key = button.dataset.date;
     // Refresh the local date before deciding whether this is today or history.
     onSelect(key);
+    highlightDate(key);
     if (key === today) { taps.reset(); onActivate(key); }
     else if (taps.tap(key, performance.now())) onActivate(key);
   });

@@ -22,7 +22,7 @@ async function listFiles(base, prefix = '') {
 assert.deepEqual((await listFiles(directory)).sort(), expected, 'Unexpected or missing production file');
 assert.equal(LIFE_START_DATE, '2026-12-10');
 const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
-assert.equal(version, '0.2.3');
+assert.equal(version, '0.2.4');
 for (const name of ['src/app.js', 'src/calendar.js', 'src/storage.js', 'src/timeline.js', 'src/pwa.js']) {
   const contents = await readFile(new URL(name, directory), 'utf8');
   const original = contents.replace(/\?v=\d+\.\d+\.\d+-[a-f0-9]+(?=['"])/g, '');

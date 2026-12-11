@@ -167,6 +167,8 @@ test('published 0.2.2 automatically upgrades on foreground and gains protected p
     server.state.revision = 'protected-taps';
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
     await expect(page.locator('meta[name="test-release"]')).toHaveAttribute('content', 'protected-taps');
+    await expect(page.locator('.day[data-highlighted]')).toHaveCount(0);
+    expect(await page.locator('[aria-current="date"]').evaluate((button) => getComputedStyle(button).outlineStyle)).toBe('none');
     await assertPreserved(page, snapshot);
     await stableReloadCount(page, () => navigations);
     await context.setOffline(true);
@@ -175,11 +177,13 @@ test('published 0.2.2 automatically upgrades on foreground and gains protected p
     const past = page.locator('[data-date="2026-12-10"]');
     await past.click();
     await expect(past).toHaveAttribute('aria-pressed', 'true');
+    await expect(past).toHaveAttribute('data-highlighted', 'active');
     expect(await page.evaluate(() => localStorage.getItem('life.days'))).toBe(snapshot);
     await past.click();
     await expect(past).toHaveAttribute('aria-pressed', 'false');
     await page.reload();
     await expect(past).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.day[data-highlighted]')).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('life.days')).days)).toEqual(['2025-01-01', '2026-12-11']);
   } finally { await server.close(); }
 });

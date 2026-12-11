@@ -38,11 +38,15 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
         cells: [...document.querySelectorAll('.day')].map((element) => element.dataset.date),
         lastVisible: Boolean(rect && rect.left >= bounds.left && rect.right <= bounds.right),
         secure: isSecureContext,
+        highlighted: document.querySelectorAll('.day[data-highlighted]').length,
+        visibleContours: [...document.querySelectorAll('.day')].filter((element) => getComputedStyle(element).outlineStyle !== 'none' || getComputedStyle(element, '::after').opacity !== '0').length,
       };
     });
     assert.equal(initial.start, '2026-12-10');
     assert.equal(initial.storage, null, 'Fresh browser must not receive any seeded marks');
     assert.equal(initial.marked, 0);
+    assert.equal(initial.highlighted, 0);
+    assert.equal(initial.visibleContours, 0);
     assert.ok(initial.secure);
     assert.ok(initial.cells.every((key) => key >= initial.start && key <= initial.today));
     const days = elapsedDays(initial.today);
@@ -102,9 +106,11 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
       const selector = `.day[data-date="${initial.today}"]`;
       await page.locator(selector).click();
       assert.equal(await page.locator(selector).getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator(selector).getAttribute('data-highlighted'), 'active');
       await page.reload();
       await page.locator('#timeline[data-ready="true"]').waitFor();
       assert.equal(await page.locator(selector).getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('.day[data-highlighted]').count(), 0);
       await page.locator(selector).click();
       assert.equal(await page.locator(selector).getAttribute('aria-pressed'), 'false');
       await context.setOffline(true);

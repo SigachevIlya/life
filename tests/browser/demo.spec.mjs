@@ -155,6 +155,7 @@ test('loading earlier days, marking, and keyboard navigation preserve the intend
 test('mouse dragging and touch movement in demo do not produce accidental marks', async ({ page, context, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openDemo(page);
+  const label = await page.locator('#selected-date').textContent();
   const strip = await page.locator('#timeline').boundingBox();
   const before = await page.locator('#timeline').evaluate((element) => element.scrollLeft);
   await page.mouse.move(strip.x + 70, strip.y + 70);
@@ -163,6 +164,8 @@ test('mouse dragging and touch movement in demo do not produce accidental marks'
   await page.mouse.up();
   expect(await page.locator('#timeline').evaluate((element) => element.scrollLeft)).toBeLessThan(before - 100);
   expect(await demoMarks(page)).toEqual(DEMO_MARKED_INDICES.map(dateAtDayIndex));
+  await expect(page.locator('.day[data-highlighted]')).toHaveCount(0);
+  await expect(page.locator('#selected-date')).toHaveText(label);
   if (browserName === 'chromium') {
     const session = await context.newCDPSession(page);
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
@@ -185,6 +188,8 @@ test('mouse dragging and touch movement in demo do not produce accidental marks'
     });
   }
   expect(await demoMarks(page)).toEqual(DEMO_MARKED_INDICES.map(dateAtDayIndex));
+  await expect(page.locator('.day[data-highlighted]')).toHaveCount(0);
+  await expect(page.locator('#selected-date')).toHaveText(label);
 });
 
 test('demo layout matches production geometry at every audit viewport', async ({ page }) => {
