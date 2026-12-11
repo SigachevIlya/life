@@ -1,9 +1,9 @@
 {
   "name": "life-days",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
-  "description": "LIFE. — Дни, которые что-то значили",
+  "description": "LIFE. — Дни, которые я захотел отметить так",
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "node scripts/serve.mjs",

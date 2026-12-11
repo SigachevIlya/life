@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium, webkit, devices } from '@playwright/test';
 import { elapsedDays } from '../src/calendar.js';
 
@@ -6,6 +7,7 @@ const base = new URL(process.argv[2] || 'http://127.0.0.1:4177/life/');
 assert.ok(['http:', 'https:'].includes(base.protocol));
 assert.ok(base.pathname.endsWith('/'), 'Use the application URL with a trailing slash');
 const results = [];
+const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 900 } }], [webkit, devices['iPhone 13']]]) {
   const browser = await engine.launch();
   try {
@@ -22,7 +24,7 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
     assert.equal(response.status(), 200);
     await page.locator('#timeline[data-ready="true"]').waitFor();
     assert.equal(await page.locator('h1').textContent(), 'LIFE.');
-    assert.equal((await page.locator('.brand p').textContent()).trim(), 'Дни, которые что-то значили');
+    assert.equal((await page.locator('.brand p').textContent()).trim(), 'Дни, которые я захотел отметить так');
     const initial = await page.evaluate(async () => {
       const { localDateKey, LIFE_START_DATE } = await import(new URL('./src/calendar.js', location.href));
       const viewport = document.querySelector('#timeline');
@@ -77,7 +79,9 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
     for (const icon of pwa.icons) { assert.equal(icon.status, 200); assert.ok(icon.bytes > 100); }
     const worker = await context.request.get(new URL('sw.js', base).href);
     assert.equal(worker.status(), 200);
-    assert.match(await worker.text(), /const REVISION = ["']0\.2\.0-[a-f0-9]+["']/);
+    const revision = (await worker.text()).match(/const REVISION = ["']([^"']+)["']/)?.[1];
+    assert.ok(revision?.startsWith(`${version}-`));
+    assert.match(revision.slice(version.length + 1), /^[a-f0-9]+$/);
     for (const path of ['demo/data.js', 'demo/runtime.js', '__life_demo__/', 'scripts/demo.mjs', 'package.json']) {
       assert.equal((await context.request.get(new URL(path, base).href)).status(), 404, `Development file is publicly available: ${path}`);
     }
@@ -87,6 +91,12 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.ok(await page.locator('h1').isVisible());
       assert.ok(await page.locator('#selected-date').isVisible());
+      const bottomGap = await page.evaluate(() => {
+        const date = document.querySelector('#selected-date').getBoundingClientRect();
+        const padding = parseFloat(getComputedStyle(document.querySelector('.life')).paddingBottom);
+        return innerHeight - date.bottom - padding;
+      });
+      assert.ok(Math.abs(bottomGap) < 1, 'Selected date must stay at the bottom safe-area offset');
     }
     if (days) {
       const selector = `.day[data-date="${initial.today}"]`;
@@ -120,4 +130,4 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
     await context.close();
   } finally { await browser.close(); }
 }
-console.log(JSON.stringify({ version: '0.2.0', checks: results }, null, 2));
+console.log(JSON.stringify({ version, checks: results }, null, 2));

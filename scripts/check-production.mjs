@@ -22,7 +22,7 @@ async function listFiles(base, prefix = '') {
 assert.deepEqual((await listFiles(directory)).sort(), expected, 'Unexpected or missing production file');
 assert.equal(LIFE_START_DATE, '2026-12-10');
 const { version } = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
-assert.equal(version, '0.2.0');
+assert.equal(version, '0.2.1');
 for (const name of ['src/app.js', 'src/calendar.js', 'src/storage.js', 'src/timeline.js']) {
   const contents = await readFile(new URL(name, directory), 'utf8');
   assert.equal(contents, await readFile(new URL(name, root), 'utf8'));
@@ -30,5 +30,5 @@ for (const name of ['src/app.js', 'src/calendar.js', 'src/storage.js', 'src/time
 }
 const worker = await readFile(new URL('sw.js', directory), 'utf8');
 assert.ok(worker.includes(`"${version}-`));
-assert.ok(!worker.includes('0.2.0-dev'));
+assert.ok(!worker.includes(`${version}-dev`));
 console.log(`Production ${version}: 14 allowed files; local demo, test data and development files excluded.`);
