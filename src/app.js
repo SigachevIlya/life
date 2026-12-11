@@ -1,6 +1,7 @@
 import { localDateKey, canMarkDay, formatDateLabel } from './calendar.js';
 import { createDayStore, STORAGE_KEY } from './storage.js';
 import { createTimeline } from './timeline.js';
+import { registerPwa } from './pwa.js';
 
 let browserStorage;
 try { browserStorage = window.localStorage; } catch { /* Handled by the store. */ }
@@ -67,21 +68,9 @@ showNotice();
 refreshDate();
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { scope: new URL('../', import.meta.url).pathname, updateViaCache: 'none' })
-      .then((registration) => {
-        function observe(worker) {
-          if (!worker) return;
-          worker.addEventListener('statechange', () => {
-            if (worker.state === 'redundant' && !navigator.serviceWorker.controller) {
-              offlineUnavailable = true;
-              showNotice();
-            }
-          });
-        }
-        observe(registration.installing);
-        registration.addEventListener('updatefound', () => observe(registration.installing));
-      })
-      .catch(() => { offlineUnavailable = true; showNotice(); });
+  registerPwa({
+    workerURL: new URL('../sw.js', import.meta.url),
+    scope: new URL('../', import.meta.url).pathname,
+    onOfflineUnavailable() { offlineUnavailable = true; showNotice(); },
   });
 }

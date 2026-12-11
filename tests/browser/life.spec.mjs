@@ -375,7 +375,7 @@ test('manifest, icons and full offline app work in a repository subdirectory', a
   expect(pwa.manifest.display).toBe('standalone');
   expect(pwa.manifest.start_url).toBe('./');
   expect(pwa.scope).toBe('http://127.0.0.1:4175/LifeApp/');
-  expect(pwa.files).toHaveLength(13);
+  expect(pwa.files).toHaveLength(14);
   expect(pwa.files).toContain('/LifeApp/src/timeline.js');
   expect(pwa.files.every((path) => path.startsWith('/LifeApp/'))).toBe(true);
   for (const icon of pwa.icons) { expect(icon.status).toBe(200); expect(icon.type).toBe('image/png'); expect(icon.bytes).toBeGreaterThan(100); }
@@ -409,7 +409,7 @@ test('root deployment also supports offline reload', async ({ page, context }) =
   await expect(page.locator('.day')).toHaveCount(6);
 });
 
-test('a PWA update waits for closing and keeps schema-v1 marks and unrelated caches', async ({ page, context }) => {
+test('a PWA update activates once without closing and keeps schema-v1 marks and unrelated caches', async ({ page, context }) => {
   let release = 'first';
   const directory = fileURLToPath(new URL('../../dist/', import.meta.url));
   const staticHandler = createStaticServer({ directory }).listeners('request')[0];
@@ -426,6 +426,8 @@ test('a PWA update waits for closing and keeps schema-v1 marks and unrelated cac
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}/`;
+  let navigations = 0;
+  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations++; });
   try {
     await openHistory(page, 1, origin);
     await waitForOfflineReady(page);
@@ -436,30 +438,19 @@ test('a PWA update waits for closing and keeps schema-v1 marks and unrelated cac
     await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       await registration.update();
-      if (!registration.waiting) await new Promise((resolve) => {
-        const worker = registration.installing;
-        if (!worker) { resolve(); return; }
-        worker.addEventListener('statechange', () => { if (worker.state === 'installed') resolve(); });
-      });
     });
-    expect(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting))).toBe(true);
-    await page.close();
-    const reopened = await context.newPage();
-    await reopened.clock.install({ time: endDate(1) });
-    await reopened.goto(origin);
-    await expect.poll(() => reopened.evaluate(async () => {
+    await expect(page.locator('meta[name="test-release"]')).toHaveAttribute('content', 'second');
+    await expect.poll(() => page.evaluate(async () => {
       const keys = await caches.keys();
       return keys.includes('life:/:second') && !keys.includes('life:/:first');
     })).toBe(true);
-    await reopened.reload();
-    await expect(reopened.locator('meta[name="test-release"]')).toHaveAttribute('content', 'second');
-    await expect(day(reopened, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
-    await expect(reopened.locator('.day')).toHaveCount(1);
-    expect(await reopened.evaluate(() => JSON.parse(localStorage.getItem('life.days')))).toEqual({ version: 1, days: ['2025-01-01', '2026-12-09', '2026-12-10'] });
-    expect(await reopened.evaluate(() => caches.has('another-app:keep'))).toBe(true);
+    expect(navigations).toBe(2);
+    await expect(day(page, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.day')).toHaveCount(1);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('life.days')))).toEqual({ version: 1, days: ['2025-01-01', '2026-12-09', '2026-12-10'] });
+    expect(await page.evaluate(() => caches.has('another-app:keep'))).toBe(true);
     await context.setOffline(true);
-    await reopened.reload();
-    await expect(day(reopened, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
-    await reopened.close();
+    await page.reload();
+    await expect(day(page, '2026-12-10')).toHaveAttribute('aria-pressed', 'true');
   } finally { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
 });

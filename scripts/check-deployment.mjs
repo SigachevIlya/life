@@ -74,7 +74,7 @@ for (const [engine, options] of [[chromium, { viewport: { width: 1440, height: 9
     assert.equal(new URL(pwa.manifest.start_url, pwa.manifestURL).href, base.href);
     assert.equal(new URL(pwa.manifest.scope, pwa.manifestURL).href, base.href);
     assert.equal(pwa.scope, base.href);
-    assert.equal(pwa.files.length, 13);
+    assert.equal(pwa.files.length, 14);
     assert.ok(pwa.files.every((url) => url.startsWith(base.href)));
     for (const icon of pwa.icons) { assert.equal(icon.status, 200); assert.ok(icon.bytes > 100); }
     const worker = await context.request.get(new URL('sw.js', base).href);

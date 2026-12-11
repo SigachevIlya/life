@@ -221,7 +221,7 @@ test('production excludes demo entry points and ignores demo URL parameters', as
   expect(directories).not.toContain('scripts');
   const source = await readFile(new URL('../../src/app.js', import.meta.url), 'utf8');
   const production = await readFile(new URL('../../dist/src/app.js', import.meta.url), 'utf8');
-  expect(production).toBe(source);
+  expect(production.replace(/\?v=\d+\.\d+\.\d+-[a-f0-9]+(?=['"])/g, '')).toBe(source);
   expect(production).not.toContain('demoStorage');
   expect(production).not.toContain('demoToday');
   await page.clock.install({ time: new Date('2026-12-10T12:00:00+03:00') });
